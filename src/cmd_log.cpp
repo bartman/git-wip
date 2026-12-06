@@ -9,6 +9,19 @@
 #include <string>
 #include <vector>
 
+// Single-quote `s` for safe inclusion in the `git log` shell command line.
+static std::string shell_quote(const std::string &s) {
+    std::string out = "'";
+    for (char c : s) {
+        if (c == '\'')
+            out += "'\\''";
+        else
+            out += c;
+    }
+    out += "'";
+    return out;
+}
+
 int LogCmd::run(int argc, char *argv[]) {
     // -----------------------------------------------------------------------
     // 1. Parse arguments
@@ -149,10 +162,15 @@ int LogCmd::run(int argc, char *argv[]) {
     if (limit)  cmd += fmt::format(" -{}", limit);
     if (pretty) cmd += " --graph" + pretty_fmt;
     if (stat)   cmd += " --stat";
-    for (const auto &f : files) cmd += " -- " + f;
     cmd += " " + oid_to_hex(&*wip_last);
     cmd += " " + oid_to_hex(&*work_last);
     cmd += " ^" + stop_arg;
+    // Pathspecs must come last, after the revisions and the `--` delimiter;
+    // anything before `--` would be parsed as a revision (issue #7).
+    if (!files.empty()) {
+        cmd += " --";
+        for (const auto &f : files) cmd += " " + shell_quote(f);
+    }
 
     spdlog::debug("log: running: {}", cmd);
     return std::system(cmd.c_str());
