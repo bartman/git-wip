@@ -54,7 +54,9 @@ EXP_grep "file.txt"
 # pathspec with spaces in the filename must survive shell quoting
 
 RUN "echo v2 >\"my file.txt\""
-RUN "$GIT_WIP" save "\"WIP spaces\""
+# Pass the file explicitly (as the editor plugins do) so the test does not
+# depend on ambient git-wip.save=untracked/all configuration.
+RUN "$GIT_WIP" save "\"WIP spaces\"" -- "\"my file.txt\""
 
 RUN "$GIT_WIP" log -- "\"my file.txt\""
 EXP_grep "WIP spaces"
