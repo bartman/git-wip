@@ -221,8 +221,12 @@ jobs:
         shell: bash
         run: |
           # Colons and slashes are not allowed in artifact names; replace with dashes.
+          # (Sequential single-char substitutions — a [:\/] bracket expression
+          # mis-parses and silently matches nothing.)
           raw="test-artifacts-${{ matrix.os }}-${{ matrix.compiler }}-${{ matrix.build_type }}"
-          echo "name=${raw//[:\\/]/-}" >> "$GITHUB_OUTPUT"
+          name="${raw//:/-}"
+          name="${name//\//-}"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
 
       - name: Upload test artifacts on failure
         if: failure()
