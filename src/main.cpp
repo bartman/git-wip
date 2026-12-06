@@ -5,6 +5,7 @@
 #include "cmd_log.hpp"
 #include "cmd_save.hpp"
 #include "cmd_status.hpp"
+#include "cmd_watch.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -44,6 +45,7 @@ int main(int argc, char *argv[]) {
     commands.push_back(std::make_unique<ListCmd>());
     commands.push_back(std::make_unique<LogCmd>());
     commands.push_back(std::make_unique<DeleteCmd>());
+    commands.push_back(std::make_unique<WatchCmd>());
 
     std::map<std::string, Command*> command_map;
     for (const auto& cmd : commands) {
