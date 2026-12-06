@@ -29,6 +29,7 @@ add_executable(git-wip
     cmd_log.cpp
     cmd_save.cpp
     cmd_status.cpp
+    cmd_watch.cpp
 )
 
 # Ensure the executable is rebuilt when the version header changes

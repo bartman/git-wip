@@ -226,8 +226,15 @@ case "$pkg_mgr" in
         packages+=(
             gtest-devel
             gmock-devel
-            libgit2-devel
         )
+        # Fedora renamed libgit2 to soname-versioned packages
+        # (libgit2-devel → libgit2_1.9-devel, etc.); the legacy names only
+        # survive as obsoletes entries, so `dnf install libgit2-devel`
+        # fails with "No match for argument".  Try the versioned names,
+        # newest first, and fall back to the legacy name for older Fedora
+        # releases.  On the next soname bump, prepend the new name.
+        packages+=( "$(must_have_one_of \
+            libgit2_1.10-devel libgit2_1.9-devel libgit2_1.8-devel libgit2-devel)" )
         ;;
     pacman)
         # Arch uses different package names

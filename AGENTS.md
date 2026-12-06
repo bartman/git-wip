@@ -223,6 +223,8 @@ src/
   cmd_log.hpp/cpp   # log command
   cmd_status.hpp/cpp# status command
   cmd_delete.hpp/cpp# delete command (skeleton)
+  cmd_watch.hpp/cpp # watch command (inotify-based auto-save, issue #57)
+  fs_watch.hpp      # thin Linux inotify wrapper (used by cmd_watch)
 test/cli/
   lib.sh            # shared test harness (not executable)
   test_legacy.sh    # legacy compatibility tests
@@ -232,6 +234,7 @@ test/cli/
   test_save_file.sh # save with explicit file arguments
   test_log.sh       # log command tests
   test_save_config.sh # git config options for save command
+  test_watch.sh     # watch command tests (uses --exit-after test hook)
   CMakeLists.txt    # registers each test_*.sh with ctest
 ```
 
@@ -406,6 +409,7 @@ The vim plugin runs `git wip -h` to check if git-wip is installed. This should:
 | log | cmd_log.hpp | cmd_log.cpp | **Implemented** — libgit2 range, spawns `git log` |
 | status | cmd_status.hpp | cmd_status.cpp | **Implemented** — libgit2 revwalk, `-l`/`-f` flags |
 | delete | cmd_delete.hpp | cmd_delete.cpp | **Implemented** — delete one/current/cleanup orphaned wip refs |
+| watch | cmd_watch.hpp | cmd_watch.cpp + fs_watch.hpp | **Implemented** — inotify auto-save, `--command`/`--success-commit` hook (issue #57) |
 
 ### config.hpp/cpp — generic git config wrapper
 
@@ -492,6 +496,41 @@ When the work branch advances (new real commit), `work_last` is no longer an
 ancestor of `wip_last`, so hiding it has no effect and stale wip commits
 remain visible.  The fix: hide the merge-base, and short-circuit to "0 commits"
 when `merge_base != work_last`.
+
+### watch command (cmd_watch.cpp + fs_watch.hpp)
+
+Watches files with Linux inotify (`fs_watch.hpp`, no extra dependencies) and
+creates WIP commits automatically on change (issue #57).
+
+**File set:** explicit files (args or stdin via `-`) replace the default set;
+the default set is tracked index entries + untracked non-ignored files
+(`git ls-files --cached --others --exclude-standard` equivalent, via libgit2
+index + `git_status_list`).
+
+**Event loop:** `poll()` on the inotify fd (and stdin when a TTY).  Changes
+are coalesced within a 100 ms debounce window (`-a` disables).  On batch
+flush, `SaveCmd::run` is invoked **in-process** with `--editor` and a
+`-- <files>` pathspec — no subprocess, silent on "no changes".
+
+**entr parity flags:** `-d/--dir` (parent-dir watches, rescan on
+create/delete, new files queued immediately), `-a/--no-coalesce`,
+`-n/--non-interactive` (no-op), `-p/--postpone`, `-c/--clear`,
+`-s/--shell` (runs `$SHELL -c '<cmd>' <file>`, replacing save; file as `$0`).
+`-r`, `-x`, `-z` are rejected as unsupported.  Keys: space = save now,
+`q` = quit.
+
+**Command hook:** `--command <cmd>` runs `sh -c` after saving (`/_` expands
+to the triggering file); it also runs once at startup unless `--postpone`.
+`--success-commit` commits the worktree state (tracked changes, like
+`git commit -a`) on the work branch when the command exits 0 — the wip ref
+becomes stale and the next `save` resets it.  The on-disk index is resynced
+to the new commit afterwards.
+
+**Test hook:** `--exit-after <sec>` bounds the loop lifetime; used by
+`test/cli/test_watch.sh` to avoid interactive/flaky testing.
+
+**Known limitation:** `-d` watches parent directories of watched files, not
+recursively — new nested directories are not picked up (same as `entr -d`).
 
 ### main.cpp — No-args behavior
 

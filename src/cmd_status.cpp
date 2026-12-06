@@ -126,14 +126,18 @@ int StatusCmd::run(int argc, char *argv[]) {
             if (files_mode) {
                 // per-commit diff --stat against its parent
                 std::string hex = oid_to_hex(&oid);
-                std::system(("git diff --stat " + hex + "^ " + hex).c_str());
+                int rc = std::system(("git diff --stat " + hex + "^ " + hex).c_str());
+                if (rc != 0)
+                    spdlog::warn("git diff --stat exited with status {}", rc);
             }
         }
     } else if (files_mode) {
         // diff --stat from work branch HEAD to latest wip tip
-        std::system(("git diff --stat " +
-                     oid_to_hex(&*work_last) + " " +
-                     oid_to_hex(&*wip_last)).c_str());
+        int rc = std::system(("git diff --stat " +
+                              oid_to_hex(&*work_last) + " " +
+                              oid_to_hex(&*wip_last)).c_str());
+        if (rc != 0)
+            spdlog::warn("git diff --stat exited with status {}", rc);
     }
 
     return 0;

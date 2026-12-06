@@ -4,6 +4,10 @@ source "$(dirname "$0")/lib.sh"
 create_test_repo
 RUN git config user.email "test@example.com"
 RUN git config user.name "Test User"
+# Isolate from the user's global git-wip config (e.g. git-wip.save=all in
+# an included gitconfig would change the default capture behaviour this
+# test relies on).
+RUN git config git-wip.save tracked
 
 RUN "echo base >file_a"
 RUN "echo base >file_b"

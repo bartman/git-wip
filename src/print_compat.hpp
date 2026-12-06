@@ -36,6 +36,12 @@ void print(std::ostream &os, fmt::format_string<Args...> fmt_str, Args &&...args
     fmt::print(os, fmt_str, std::forward<Args>(args)...);
 }
 
+// Zero-argument forms — real <print> (P2093) allows std::print() /
+// std::println() with no arguments; mirror that here.
+inline void print() { fmt::print(""); }
+
+inline void println() { fmt::print("\n"); }
+
 template <typename... Args>
 void println(fmt::format_string<Args...> fmt_str, Args &&...args) {
     fmt::println(fmt_str, std::forward<Args>(args)...);

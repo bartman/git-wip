@@ -209,6 +209,49 @@ About to delete wip/master [Y/n]
 Delete orphaned WIP refs (any `refs/wip/<branch>` where `refs/heads/<branch>`
 does not exist).
 
+### `git wip watch [options] [-] [-- <file>...]`
+
+Watch files for changes and automatically create WIP commits — like
+[`entr`](https://github.com/eradman/entr), but git-wip-aware.
+
+```console
+$ git wip watch                    # watch all tracked + untracked files
+$ git wip watch -- src/*.c         # watch specific files
+$ git ls-files | git wip watch -   # watch a file list from stdin
+```
+
+When a watched file changes, `git-wip` saves it to `refs/wip/<branch>`
+(in-process, quiet on "no changes").  Events within 100 ms are coalesced
+into a single save.
+
+| Option | Description |
+|---|---|
+| `-d`, `--dir` | Also watch parent directories; track files added to / removed from the directory |
+| `-a`, `--no-coalesce` | Act on every event instead of coalescing within 100 ms |
+| `-n`, `--non-interactive` | Never read the terminal (parity with `entr -n`) |
+| `-p`, `--postpone` | Do not run `--command` until the first change |
+| `-c`, `--clear` | Clear the screen before running `--command` |
+| `-s`, `--shell <cmd>` | Run `<cmd>` via `$SHELL` on each change *instead of* saving; the triggering file is available as `$0` |
+| `--command <cmd>` | Run `<cmd>` via `sh` after saving; `/_` expands to the triggering file |
+| `--success-commit` | Create a real commit on the current branch when `--command` exits 0 |
+| `--commit-message <msg>` | Message for `--success-commit` (default: the command) |
+
+While running, <kbd>space</kbd> saves immediately and <kbd>q</kbd> quits.
+
+The `--command` + `--success-commit` combination implements "build/test on
+save, commit when green":
+
+```console
+$ git wip watch -d --command 'make test' --success-commit
+```
+
+Notes:
+
+- Uses Linux inotify; no extra dependencies.
+- `entr`'s `-r`, `-x` and `-z` are not supported (yet).
+- With an explicit file list, only those files are watched; `-d` additionally
+  recognises files added to or removed from the watched directories.
+
 ---
 
 ## Configuration
